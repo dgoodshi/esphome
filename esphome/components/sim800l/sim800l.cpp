@@ -140,7 +140,8 @@ void Sim800LComponent::parse_cmd_(std::string message) {
       break;
     case STATE_SETUP_CMGF:
       send_cmd_("AT+CMGF=1");
-      this->state_ = STATE_SETUP_CLIP;
+//      this->state_ = STATE_SETUP_CLIP;
+      this->state_ = STATE_CREG;
       this->expect_ack_ = true;
       break;
     case STATE_SETUP_CLIP:
@@ -189,13 +190,14 @@ void Sim800LComponent::parse_cmd_(std::string message) {
         this->state_ = STATE_INIT;
       break;
     case STATE_CREG:
-      send_cmd_("AT+CREG?");
+//      send_cmd_("AT+CREG?");
+      send_cmd_("AT+CEREG?");
       this->state_ = STATE_CREG_WAIT;
       break;
     case STATE_CREG_WAIT: {
       // Response: "+CREG: 0,1" -- the one there means registered ok
       //           "+CREG: -,-" means not registered ok
-      bool registered = message.size() > 9 && message.starts_with("+CREG:") && (message[9] == '1' || message[9] == '5');
+      bool registered = message.size() > 9 && message.starts_with("+CEREG:") && (message[9] == '1' || message[9] == '5');
       if (registered) {
         if (!this->registered_) {
           ESP_LOGD(TAG, "Registered OK");
@@ -205,7 +207,7 @@ void Sim800LComponent::parse_cmd_(std::string message) {
       } else {
         ESP_LOGW(TAG, "Registration Fail");
         if (message.size() > 7 && message[7] == '0') {  // Network registration is disabled, enable it
-          send_cmd_("AT+CREG=1");
+          send_cmd_("AT+CEREG=1");
           this->expect_ack_ = true;
           this->state_ = STATE_SETUP_CMGF;
         } else {
